@@ -2,9 +2,13 @@
 
 An offline-first workspace for travel agencies. The macOS desktop app bundles its runtime and stores agency records in a local SQLite database.
 
+## Installers
+
+[GitHub Releases](https://github.com/FreeOpenSourcePOS/FloTravel/releases) hosts Windows NSIS installers, Linux AppImages and Debian packages, and macOS disk images. Select x64 for Intel or AMD computers and arm64 for ARM devices, including Apple silicon. Version tags trigger the native-runner build matrix. Manual runs on branches produce test artifacts.
+
 ## Install on a Mac
 
-Open the universal macOS disk image and drag FloTravel to Applications. Launch it and create the owner account. The disk image supports Apple silicon and Intel Macs.
+Open the macOS disk image for your processor and drag FloTravel to Applications. Launch it and create the owner account. The original v0.1.0 disk image is universal.
 
 The installed app stores its database in `~/Library/Application Support/FloTravel/data/flotravel.sqlite`. The browser preview uses its own database. The installed app is local to the Mac. For a shared office-network pilot, use the browser mode below.
 

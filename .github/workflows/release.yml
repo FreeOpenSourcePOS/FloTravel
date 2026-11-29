@@ -45,7 +45,7 @@ jobs:
               if [[ -n "$NOTARY_KEY" ]]; then
                 export APPLE_API_KEY="$RUNNER_TEMP/AuthKey.p8"
                 umask 077
-                printf '%s' "$NOTARY_KEY" > "$APPLE_API_KEY"
+                printf '%s' "$NOTARY_KEY" | base64 --decode > "$APPLE_API_KEY"
               fi
             else
               export FLOTRAVEL_PREVIEW_ADHOC=1
