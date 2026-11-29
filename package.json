@@ -1,6 +1,6 @@
 {
   "name": "flotravel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +10,9 @@
     "start": "node src/server.mjs",
     "test": "node --test",
     "desktop": "electron .",
-    "build:mac": "electron-builder --config electron-builder.config.cjs --mac dmg --universal --publish never"
+    "build:mac": "electron-builder --config electron-builder.config.cjs --mac dmg --universal --publish never",
+    "build:win": "electron-builder --config electron-builder.config.cjs --win nsis --publish never",
+    "build:linux": "electron-builder --config electron-builder.config.cjs --linux AppImage deb --publish never"
   },
   "main": "desktop/main.mjs",
   "description": "Offline workspace for travel-agency bookings, customers, and billing.",
@@ -18,5 +20,6 @@
   "devDependencies": {
     "electron": "45.5.0",
     "electron-builder": "26.18.0"
-  }
+  },
+  "homepage": "https://github.com/FreeOpenSourcePOS/FloTravel"
 }
