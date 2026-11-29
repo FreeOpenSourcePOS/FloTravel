@@ -1,0 +1,22 @@
+{
+  "name": "flotravel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test",
+    "desktop": "electron .",
+    "build:mac": "electron-builder --config electron-builder.config.cjs --mac dmg --universal --publish never"
+  },
+  "main": "desktop/main.mjs",
+  "description": "Offline workspace for travel-agency bookings, customers, and billing.",
+  "author": "Codify Apps Private Limited",
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  }
+}
