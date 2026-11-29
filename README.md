@@ -1,53 +1,29 @@
 # FloTravel
 
-An offline-first workspace for travel agencies. The macOS desktop app bundles its runtime and stores agency records in a local SQLite database.
+FloTravel is an offline desktop workspace for travel agents. Track an enquiry from the first customer call through booking confirmation, invoicing, and payment. Customer and booking records are stored on the computer where you install the app.
 
-## Installers
+## Get FloTravel
 
-[GitHub Releases](https://github.com/FreeOpenSourcePOS/FloTravel/releases) hosts Windows NSIS installers, Linux AppImages and Debian packages, and macOS disk images. Select x64 for Intel or AMD computers and arm64 for ARM devices, including Apple silicon. Version tags trigger the native-runner build matrix. Manual runs on branches produce test artifacts.
+Choose the installer for your operating system and processor. Intel and AMD computers generally use x64, also called amd64. Apple silicon Macs use ARM64.
 
-## Install on a Mac
+| Platform | Intel or AMD (x64) | ARM64 |
+| --- | --- | --- |
+| Ubuntu or Debian | [Download .deb](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-amd64.deb) | [Download .deb](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-arm64.deb) |
+| Other Linux distributions | [Download AppImage](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-x86_64.AppImage) | [Download AppImage](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-arm64.AppImage) |
+| Windows | [Download installer](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Windows-x64.exe) | [Download installer](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Windows-arm64.exe) |
+| macOS | [Download for Intel Mac](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-mac-x64.dmg) | [Download for Apple silicon](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-mac-arm64.dmg) |
 
-Open the macOS disk image for your processor and drag FloTravel to Applications. Launch it and create the owner account. The original v0.1.0 disk image is universal.
+These downloads are for version 0.1.1. Windows installers are unsigned. The Mac builds are ad hoc signed and lack Apple notarization, so Gatekeeper may block them. [Latest release and checksums](https://github.com/FreeOpenSourcePOS/FloTravel/releases/latest)
 
-The installed app stores its database in `~/Library/Application Support/FloTravel/data/flotravel.sqlite`. The browser preview uses its own database. The installed app is local to the Mac. For a shared office-network pilot, use the browser mode below.
+## Getting started
 
-## Run in a browser
+1. Open the installer. On Ubuntu or Debian, open the downloaded `.deb` in your software installer. On macOS, drag FloTravel from the disk image into Applications.
+2. Launch FloTravel and create your agency workspace and owner account. Indian agencies can enter their GSTIN during setup or add it later in Settings.
+3. Add your first customer and booking. If you work with a team, create staff accounts under **Settings → Team** and assign each enquiry to the person handling it.
 
-Use Node.js 24 or later. Browser mode uses Node's bundled modules.
+## Inside the workspace
 
-```sh
-npm start
-```
-
-Open http://127.0.0.1:3080 and create the owner account. The database is stored at `data/flotravel.sqlite`. Set `FLOTRAVEL_DB` to use a different path, or `FLOTRAVEL_PORT` to change the port.
-
-For a team pilot, run first-time setup on the host computer and create staff accounts under Settings. Then restart with `FLOTRAVEL_HOST=0.0.0.0 npm start` and share the host's private IP and port with staff on a trusted office network. Use the local-only default for solo use. This preview serves HTTP, so keep it on a private test network. Each staff member's accent and light, dark, or system mode follow their FloTravel login.
-
-## What works
-
-- An owner can set up an agency, invite staff by creating accounts, and choose whether the agency has a tax registration.
-- Staff can add customers, move bookings through enquiry, quoted, confirmed, and cancelled stages, and assign trips.
-- Operations, accounts, and the owner can see and record supplier details and costs. Accounts and the owner can issue commercial invoices for domestic non-package bookings when the agency has no GSTIN, print the documents, and record payments.
-- The India tax module supplies estimate rules for a taxable booking fee and a qualifying reimbursement. Estimates for registered agents have no issue action.
-
-FreeOpenSourcePOS integration, supplier payable settlement, refunds and credit notes, statutory GST invoicing and exports, and overseas-package TCS are future work.
-
-`src/tax/index.mjs` selects the jurisdiction module. `src/tax/india.mjs` owns the India tax treatment and fiscal period. Issued invoices record the exact calculation used. The accent token generator matches the one used in FloCafe.
-
-Run `npm test` to verify workspace permissions, billing, registration isolation, and palette behavior.
-
-
-## Build the macOS disk image
-
-On a Mac with Xcode and a Developer ID Application signing identity, run:
-
-```sh
-npm ci
-npm test
-npm run build:mac
-```
-
-The disk image goes into `release/`. Build on the same source revision as the release tag. To enable notarization, configure a supported credential set for electron-builder. Check the mounted app's signing and notarization before distributing the disk image outside the development machine. [Apple's direct distribution requirements](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution) · [electron-builder notarization settings](https://www.electron.build/v26/docs/mac/#notarize)
-
-Use `npm run desktop` to run the app from source on a development Mac. Set `FLOTRAVEL_DESKTOP_DATA_DIR` to an absolute path to run with a separate test workspace.
+- **Customers and bookings.** Keep contact details, passengers, routes, departure dates, booking references, and supplier costs together.
+- **Team handoffs.** Consultants, operations staff, and accounts staff share booking records. Role permissions control access to supplier costs and billing.
+- **Invoicing and payments.** Agencies without a GSTIN can issue printable commercial invoices for eligible domestic bookings and record deposits and balances. For GST-registered agencies, this release supports service-fee estimates. Statutory GST invoice issuance and filing exports are pending.
+- **Personal appearance.** Choose a preset or custom accent and a light, dark, or system display mode for each staff account.

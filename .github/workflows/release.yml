@@ -78,8 +78,10 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           sha256sum *.exe *.dmg *.deb *.AppImage > SHA256SUMS.txt
+          channel=(--prerelease=false --latest)
+          if [[ "$TAG" == *-* ]]; then channel=(--prerelease --latest=false); fi
           if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --title "FloTravel $TAG" --notes 'Desktop preview for Windows, Linux, and macOS. Choose x64 for Intel or AMD and arm64 for ARM devices including Apple silicon. Windows previews are unsigned. macOS previews built without distribution credentials use ad hoc signatures and may be blocked by Gatekeeper.'
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --draft --title "FloTravel $TAG" --notes 'Desktop installers for Windows, Linux, and macOS. Choose x64 for Intel or AMD and arm64 for ARM devices including Apple silicon. Windows previews are unsigned. macOS previews built without distribution credentials use ad hoc signatures and may be blocked by Gatekeeper.'
           fi
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" ./* --clobber
-          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false "${channel[@]}"
