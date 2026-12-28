@@ -168,6 +168,10 @@ input, select {
 .auth-intro p { color: var(--muted); max-width: 320px; margin-top: 12px; }
 .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 23px; }
 .auth-card h2 { font-size: 22px; margin-bottom: 16px; }
+.auth-alternative { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); }
+.backup-actions { margin-top: 17px; }
+.file-path { padding: 9px; border-radius: 8px; background: var(--neutral); overflow-wrap: anywhere; user-select: all; }
+.dialog-form > p + p { margin-top: 8px; }
 dialog {
   background: var(--surface); color: var(--text); border-radius: 13px; border: 1px solid var(--border);
   width: min(565px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; padding: 0;
@@ -179,6 +183,7 @@ dialog::backdrop { background: #11182780; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .invoice-head { display: flex; justify-content: space-between; gap: 9px; margin-bottom: 10px; }
 .print-document > p, .print-document table { margin-bottom: 9px; }
+.print-document section { margin-bottom: 14px; }
 .invoice-totals { margin: 8px 0 14px auto; max-width: 280px; }
 .invoice-totals div:last-child { border-top: 1px solid var(--border); font-weight: 750; }
 #notice { position: fixed; bottom: 18px; right: 18px; display: none; z-index: 1; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 9px; box-shadow: var(--shadow); }
@@ -204,7 +209,7 @@ dialog::backdrop { background: #11182780; }
   .auth-frame { grid-template-columns: 1fr; gap: 18px; }
 }
 @media print {
-  #app, #notice, .dialog-heading, .print-document .form-actions { display: none !important; }
+  #app, #notice, .dialog-heading, .no-print, .print-document .form-actions { display: none !important; }
   body, dialog { background: white; color: black; }
   dialog[open] { position: static; margin: 0; width: 100%; max-height: none; max-width: none; overflow: visible; border: 0; }
   dialog::backdrop { display: none; }
