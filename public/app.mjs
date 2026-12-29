@@ -57,8 +57,10 @@ function applyTheme({ accent, mode } = { mode: 'system' }) {
 }
 
 async function api(path, payload) {
+  const upload = payload instanceof Blob;
   const request = payload === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    method: 'POST', headers: { 'Content-Type': upload ? 'application/octet-stream' : 'application/json' },
+    body: upload ? payload : JSON.stringify(payload),
   };
   const response = await fetch('/api/' + path, request);
   const value = await response.json();
@@ -102,7 +104,7 @@ function auth(setup, registrationLabel) {
       ${field('Email', 'email', '', 'required type="email" autocomplete="username"')}
       ${field('Password', 'password', '', `required type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" ${setup ? 'minlength="10"' : ''}`)}
       ${error()}${button(setup ? 'Create workspace' : 'Sign in')}
-    </form></div></div></main>`;
+    </form>${setup ? `<div class="auth-alternative"><p>Moving from another computer?</p>${btn('Restore from a backup', 'restore', 'quiet')}</div>` : ''}</div></div></main>`;
   bindForm(document.querySelector('#auth-form'), async data => {
     await api(setup ? 'setup' : 'login', data);
     await refresh();
@@ -163,7 +165,7 @@ function overview() {
     ['Confirmed trips', bookings.filter(b => b.stage === 'Confirmed').length, 'calendar'],
     ['Customers', workspace.customers.length, 'Customers'],
   ];
-  if (canBill()) summary.push(['Outstanding', money(invoices.reduce((sum, invoice) => sum + invoice.balance, 0)), 'Billing']);
+  if (canBill()) summary.push(['Outstanding', money(invoices.reduce((sum, invoice) => sum + Math.max(0, invoice.balance), 0)), 'Billing']);
   return `<div class="summary">${summary.map(([label, value, symbol]) => `<div class="metric"><span class="metric-icon">${icon(symbol)}</span><p>${label}</p><strong>${value}</strong></div>`).join('')}</div>
     <div class="dashboard-grid"><section class="panel">${heading('Recent bookings', 'The latest trips added to your agency.')}
     ${bookings.length ? bookingTable(bookings.slice(0, 5)) : empty('No bookings yet', 'Start with a customer enquiry or a trip you’ve already confirmed.', btn('Add a booking', 'booking', '', 'plus'))}</section>
@@ -175,14 +177,15 @@ function bookingsView() {
     empty('No bookings yet', 'Add your first enquiry to start tracking a trip.', btn('Add a booking', 'booking', '', 'plus'))}</section>`;
 }
 function customersView() {
-  return `<section class="panel">${workspace.customers.length ? table(['Customer', 'Email', 'Phone', 'Address'], workspace.customers.map(c => [
+  return `<section class="panel">${workspace.customers.length ? table(['Customer', 'Email', 'Phone', 'Address', ''], workspace.customers.map(c => [
     `<strong>${escape(c.name)}</strong>`, escape(c.email || '—'), escape(c.phone || '—'), escape(c.address || '—'),
+    btn('Edit', 'customer:' + c.id, 'quiet'),
   ])) : empty('No customers yet', 'Add a customer before you create their first booking.', btn('Add a customer', 'customer', '', 'plus'))}</section>`;
 }
 function billingView() {
   return `<section class="panel">${workspace.invoices.length ? table(['Invoice', 'Trip', 'Issued', 'Total', 'Balance', ''], workspace.invoices.map(i => [
     `<strong>${escape(i.number)}</strong><small>${escape(i.snapshot.customer.name)}</small>`, escape(i.snapshot.trip.route), date(i.issued_on),
-    money(i.total, i.currency), money(i.balance, i.currency), btn('View', 'document:' + i.id, 'quiet'),
+    money(i.total, i.currency), invoiceStatus(i), btn('View', 'document:' + i.id, 'quiet'),
   ])) : empty('No invoices yet', 'Confirm a booking before issuing its first invoice.', btn('New invoice', 'invoice', '', 'plus'))}</section>`;
 }
 
@@ -198,11 +201,25 @@ function settingsView() {
         ${select('Display mode', 'mode', ['system', 'light', 'dark'].map(mode => option(mode, mode[0].toUpperCase() + mode.slice(1), user.mode)).join(''))}
       </div>${error()}<div class="form-actions">${button('Save appearance')}${btn('Reset to Blue', 'reset-accent', 'quiet')}</div>
     </form></section>
-    ${user.role === 'owner' ? `<section class="panel settings-panel"><h2>Tax profile</h2><p>${config.jurisdictionLabel} · ${business.registration ? 'Registered' : 'No registration on file'}</p><form id="agency-form" class="form-stack">
+    <section class="panel settings-panel"><h2>Your password</h2><p>Changing it signs you out everywhere else.</p><form id="password-form" class="form-stack">
+      ${field('Current password', 'current', '', 'type="password" required autocomplete="current-password"')}
+      ${field('New password', 'password', '', 'type="password" required minlength="10" maxlength="128" autocomplete="new-password"')}
+      ${error()}<div class="form-actions">${button('Change password')}</div></form></section>
+    ${user.role === 'owner' ? `<section class="panel settings-panel"><h2>Agency details</h2><p>Used on new invoices. Issued invoices don’t change.</p><form id="details-form" class="form-stack">
+      ${field('Agency name', 'name', business.name, 'required maxlength="100"')}
+      ${field('Agency address', 'address', business.address, 'required maxlength="300"')}
+      ${error()}<div class="form-actions">${button('Save agency details')}</div></form></section>
+      <section class="panel settings-panel"><h2>Tax profile</h2><p>${config.jurisdictionLabel} · ${business.registration ? 'Registered' : 'No registration on file'}</p><form id="agency-form" class="form-stack">
       ${field(config.registrationLabel + ' (optional)', 'registration', business.registration, 'maxlength="30"')}
       ${error()}<div class="form-actions">${button('Save tax profile')}</div></form></section>
       <section class="panel settings-panel"><div class="heading compact"><div><h2>Team</h2><p>Give each staff member their own account.</p></div>${btn('Add staff', 'staff', '', 'plus')}</div>
-      ${table(['Name', 'Role'], staff.map(person => [escape(person.name), `<span class="capitalize">${escape(person.role)}</span>`]))}</section>` : ''}
+      ${table(['Name', 'Role', ''], staff.map(person => [
+        `<strong>${escape(person.name)}</strong><small>${escape(person.email)}</small>`,
+        `<span class="capitalize">${escape(person.role)}</span>${person.active ? '' : '<small>Inactive</small>'}`,
+        btn('Edit', 'staff:' + person.id, 'quiet'),
+      ]))}</section>
+      <section class="panel settings-panel"><h2>Backup and restore</h2><p>A backup holds all customer, booking, billing, and staff records. The file isn’t encrypted, so keep it somewhere private.</p>
+      <div class="form-actions backup-actions">${btn('Create backup', 'backup', 'primary')}${btn('Restore a backup', 'restore')}</div></section>` : ''}
     </div>`;
 }
 function wireSettings() {
@@ -233,6 +250,17 @@ function wireSettings() {
     await refresh();
     notify('Appearance saved');
   });
+  bindForm(document.querySelector('#password-form'), async data => {
+    await api('password', data);
+    await refresh();
+    notify('Password changed');
+  });
+  const details = document.querySelector('#details-form');
+  if (details) bindForm(details, async data => {
+    await api('agency', data);
+    await refresh();
+    notify('Agency details saved');
+  });
   const agency = document.querySelector('#agency-form');
   if (agency) bindForm(agency, async data => {
     await api('agency', data);
@@ -247,8 +275,8 @@ function openDialog(title, body, onSubmit) {
   if (!dialog.open) dialog.showModal();
   if (onSubmit) bindForm(dialog.querySelector('form'), onSubmit);
 }
-function form(body, label) {
-  return `<form class="form-stack dialog-form">${body}${error()}<div class="form-actions">${button(label)}${btn('Cancel', 'close', 'quiet')}</div></form>`;
+function form(body, label, dismiss = 'Cancel') {
+  return `<form class="form-stack dialog-form">${body}${error()}<div class="form-actions">${button(label)}${btn(dismiss, 'close', 'quiet')}</div></form>`;
 }
 async function save(path, payload, message) {
   await api(path, payload);
@@ -256,21 +284,24 @@ async function save(path, payload, message) {
   await refresh();
   notify(message);
 }
-function customerDialog(after) {
-  openDialog('New customer', form(
-    field('Customer name', 'name', '', 'required maxlength="100"') +
-    field('Email', 'email', '', 'type="email" maxlength="160"') +
-    field('Phone', 'phone', '', 'type="tel" maxlength="35"') +
-    field('Billing address', 'address', '', 'maxlength="300"'), 'Save customer'), async data => {
-      await save('customers', data, 'Customer added');
+function customerDialog(customer, after) {
+  openDialog(customer ? 'Edit customer' : 'New customer', form(
+    (customer ? '<p>Changes apply to new invoices. Issued invoices keep their original details.</p>' : '') +
+    field('Customer name', 'name', customer?.name, 'required maxlength="100"') +
+    field('Email', 'email', customer?.email, 'type="email" maxlength="160"') +
+    field('Phone', 'phone', customer?.phone, 'type="tel" maxlength="35"') +
+    field('Billing address', 'address', customer?.address, 'maxlength="300"'), 'Save customer'), async data => {
+      await save('customers', { ...data, id: customer?.id, version: customer?.version }, customer ? 'Customer saved' : 'Customer added');
       if (after) bookingDialog();
     });
 }
 function bookingDialog(booking) {
-  if (!workspace.customers.length) return customerDialog(true);
+  if (!workspace.customers.length) return customerDialog(undefined, true);
   const { config, customers, staff } = workspace;
   const customerOptions = option('', 'Select customer') + customers.map(c => option(c.id, c.name, booking?.customer_id)).join('');
-  const staffOptions = option('', 'Unassigned') + staff.map(s => option(s.id, s.name, booking?.assignee)).join('');
+  const staffOptions = option('', 'Unassigned') + staff
+    .filter(s => s.active || s.id === booking?.assignee)
+    .map(s => option(s.id, s.active ? s.name : s.name + ' (inactive)', booking?.assignee)).join('');
   const supplier = canCost() ? `<div class="field-grid">
     ${field('Supplier', 'supplier', booking?.supplier, 'maxlength="100"')}
     ${field('Supplier invoice reference', 'supplierRef', booking?.supplier_ref, 'maxlength="100"')}
@@ -312,32 +343,116 @@ function invoiceDialog() {
     });
 }
 
+const invoiceStatus = invoice => invoice.cancelled_at ? '<span class="badge">Cancelled</span>'
+  : invoice.balance < 0 ? `${money(-invoice.balance, invoice.currency)}<small>Refund due</small>` : money(invoice.balance, invoice.currency);
+function documentHeader(invoice, title, number, issued) {
+  const { seller, customer, trip } = invoice.snapshot;
+  return `<div class="invoice-head"><div><h3>${escape(seller.name)}</h3><p>${escape(seller.address)}</p></div><div><strong>${title}</strong><p>${escape(number)} · ${date(issued)}</p></div></div>
+    <h4>Bill to</h4><p>${escape(customer.name)}<br>${escape(customer.address)}</p><p>${escape(trip.route)} ${escape(trip.reference)}</p>`;
+}
 function documentDialog(invoice) {
-  const { seller, customer, trip, lines } = invoice.snapshot;
+  const payments = workspace.payments.filter(payment => payment.invoice_id === invoice.id);
+  const credits = workspace.credits.filter(credit => credit.invoice_id === invoice.id);
+  const total = (label, amount) => `<div><dt>${label}</dt><dd>${money(amount, invoice.currency)}</dd></div>`;
   openDialog('Invoice ' + escape(invoice.number), `<article class="dialog-form print-document">
-    <div class="invoice-head"><div><h3>${escape(seller.name)}</h3><p>${escape(seller.address)}</p></div><div><strong>Commercial invoice</strong><p>${escape(invoice.number)} · ${date(invoice.issued_on)}</p></div></div>
-    <h4>Bill to</h4><p>${escape(customer.name)}<br>${escape(customer.address)}</p><p>${escape(trip.route)} ${escape(trip.reference)}</p>
-    ${table(['Description', 'Amount'], lines.map(line => [escape(line.label), money(line.amount, invoice.currency)]))}
-    <dl class="invoice-totals"><div><dt>Total</dt><dd>${money(invoice.total, invoice.currency)}</dd></div>
-    <div><dt>Payments recorded</dt><dd>${money(invoice.paid, invoice.currency)}</dd></div>
-    <div><dt>Balance due</dt><dd>${money(invoice.balance, invoice.currency)}</dd></div></dl>
-    <div class="form-actions">${btn('Print invoice', 'print')}${invoice.balance ? btn('Record payment', 'payment:' + invoice.id, 'primary') : ''}</div>
+    ${documentHeader(invoice, invoice.cancelled_at ? 'Cancelled invoice' : 'Commercial invoice', invoice.number, invoice.issued_on)}
+    ${invoice.cancelled_at ? `<p>Cancelled on ${date(invoice.cancelled_at)}: ${escape(invoice.cancel_reason)}</p>` : ''}
+    ${table(['Description', 'Amount'], invoice.snapshot.lines.map(line => [escape(line.label), money(line.amount, invoice.currency)]))}
+    <dl class="invoice-totals">${total('Total', invoice.total)}${invoice.credited ? total('Credited', -invoice.credited) : ''}
+    ${total('Payments recorded', invoice.paid)}${total(invoice.balance < 0 ? 'Refund due' : 'Balance due', Math.abs(invoice.balance))}</dl>
+    ${credits.length ? `<section class="no-print"><h4>Credit notes</h4>${table(['Credit note', 'Amount', ''], credits.map(credit => [
+      `<strong>${escape(credit.number)}</strong><small>${escape(credit.reason)}</small>`, money(credit.amount, invoice.currency), btn('View', 'credit-document:' + credit.id, 'quiet'),
+    ]))}</section>` : ''}
+    ${payments.length ? `<section class="no-print"><h4>Payments</h4>${table(['Payment', 'Amount', ''], payments.map(payment => [
+      `<strong>${escape(payment.method)}</strong><small>${date(payment.created_at)}${payment.reference ? ' · ' + escape(payment.reference) : ''}</small>`,
+      money(payment.amount, invoice.currency) + (payment.reversed ? `<small>${money(payment.reversed, invoice.currency)} reversed</small>` : ''),
+      payment.reversed < payment.amount ? btn('Reverse', 'reverse:' + payment.id, 'quiet') : '',
+    ]))}</section>` : ''}
+    <div class="form-actions">${invoice.balance > 0 ? btn('Record payment', 'payment:' + invoice.id, 'primary') : ''}${btn('Print invoice', 'print')}
+    ${!invoice.cancelled_at && invoice.credited < invoice.total ? btn('Issue credit note', 'credit:' + invoice.id) : ''}
+    ${!invoice.cancelled_at && !invoice.credited ? btn('Cancel invoice', 'cancel-invoice:' + invoice.id, 'quiet') : ''}</div>
     </article>`);
 }
+function creditDocumentDialog(credit) {
+  const invoice = workspace.invoices.find(item => item.id === credit.invoice_id);
+  openDialog('Credit note ' + escape(credit.number), `<article class="dialog-form print-document">
+    ${documentHeader(invoice, 'Credit note', credit.number, credit.issued_on)}
+    <p>Against invoice ${escape(invoice.number)} · ${date(invoice.issued_on)}</p>
+    ${table(['Reason', 'Amount credited'], [[escape(credit.reason), money(credit.amount, invoice.currency)]])}
+    <div class="form-actions">${btn('Print credit note', 'print', 'primary')}${btn('Back to invoice', 'document:' + invoice.id, 'quiet')}</div></article>`);
+}
+const newRequestId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
+const reasonField = () => field('Reason', 'reason', '', 'required maxlength="200"');
+function cancelInvoiceDialog(invoice) {
+  if (invoice.paid) {
+    openDialog('Cancel invoice', `<div class="dialog-form"><p>Reverse the payments on this invoice before cancelling it, or issue a credit note instead.</p>${btn('Back to invoice', 'document:' + invoice.id, 'primary')}</div>`);
+    return;
+  }
+  openDialog('Cancel invoice', form(`<p>${escape(invoice.number)} stays on record as cancelled, and its number isn’t reused. You can then invoice the booking again. This can’t be undone.</p>` +
+    reasonField(), 'Cancel this invoice', 'Keep invoice'), data =>
+    save('invoice-cancel', { ...data, invoice: invoice.id }, 'Invoice cancelled'));
+}
+function creditDialog(invoice) {
+  const requestId = newRequestId();
+  const available = invoice.total - invoice.credited;
+  openDialog('Issue credit note', form(`<p>Up to ${money(available, invoice.currency)} can be credited on ${escape(invoice.number)}. A credit note can’t be undone.</p>` +
+    moneyField('Amount', 'amount', available / 100) + reasonField(), 'Issue credit note'), data =>
+    save('credit-notes', { ...data, amount: minor(data.amount), invoice: invoice.id, requestId }, 'Credit note issued'));
+}
+function reverseDialog(payment) {
+  const requestId = newRequestId();
+  const available = payment.amount - payment.reversed;
+  openDialog('Reverse payment', form(`<p>Use this for a payment recorded by mistake or money returned to the customer. FloTravel only updates the record; it doesn’t send money.</p>` +
+    moneyField('Amount', 'amount', available / 100) + reasonField(), 'Reverse payment'), data =>
+    save('reversals', { ...data, amount: minor(data.amount), payment: payment.id, requestId }, 'Payment reversed'));
+}
 function paymentDialog(invoice) {
-  const requestId = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
+  const requestId = newRequestId();
   openDialog('Record payment', form(`<p>${escape(invoice.number)} · ${money(invoice.balance, invoice.currency)} outstanding</p>` +
     moneyField('Amount', 'amount') + select('Payment method', 'method', options(workspace.config.methods)) +
     field('Payment reference (optional)', 'reference', '', 'maxlength="100"'), 'Record payment'), data =>
     save('payments', { ...data, amount: minor(data.amount), invoice: invoice.id, requestId }, 'Payment recorded'));
 }
-function staffDialog() {
-  openDialog('Add staff', form(field('Name', 'name', '', 'required maxlength="100"') +
-    field('Email', 'email', '', 'type="email" required') +
-    select('Role', 'role', workspace.config.roles.filter(role => role !== 'owner').map(role =>
-      option(role, role[0].toUpperCase() + role.slice(1))).join('')) +
-    field('Password', 'password', '', 'type="password" required minlength="10" autocomplete="new-password"'), 'Create staff account'),
-  data => save('staff', data, 'Staff account created'));
+function staffDialog(person) {
+  const isOwner = person?.role === 'owner';
+  openDialog(person ? 'Edit staff' : 'Add staff', form(field('Name', 'name', person?.name, 'required maxlength="100"') +
+    field('Email', 'email', person?.email, 'type="email" required maxlength="160"') +
+    (isOwner ? '' : select('Role', 'role', workspace.config.roles.filter(role => role !== 'owner').map(role =>
+      option(role, role[0].toUpperCase() + role.slice(1), person?.role)).join('')) +
+    (person ? select('Account status', 'status', option('active', 'Active') +
+      option('inactive', 'Inactive, cannot sign in', person.active ? 'active' : 'inactive')) : '') +
+    field(person ? 'New password (leave blank to keep the current one)' : 'Password', 'password', '',
+      `type="password" ${person ? '' : 'required'} minlength="10" maxlength="128" autocomplete="new-password"`)),
+  person ? 'Save staff account' : 'Create staff account'),
+  ({ status, ...data }) => save('staff', person ? { ...data, id: person.id, active: status !== 'inactive' } : data,
+    person ? 'Staff account saved' : 'Staff account created'));
+}
+
+async function createBackup() {
+  const response = await fetch('/api/backup');
+  if (!response.ok) throw new Error((await response.json()).error);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = `FloTravel-backup-${new Intl.DateTimeFormat('sv-SE').format()}.sqlite`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  notify('Backup ready to save');
+}
+function restoreDialog() {
+  const replacing = Boolean(workspace);
+  openDialog('Restore a backup', form(`<p>${replacing
+    ? 'This replaces every record in this workspace and signs everyone out. FloTravel saves a copy of the current records first.'
+    : 'This loads the agency, staff accounts, and records from your backup.'} You’ll sign in with an account from the backup.</p>` +
+    field('Backup file', 'file', '', 'type="file" required accept=".sqlite"'),
+  replacing ? 'Replace records' : 'Restore backup'), async data => {
+    const { previous } = await api('restore', data.file);
+    workspace = undefined;
+    page = 'Overview';
+    auth(false);
+    openDialog('Backup restored', `<div class="dialog-form"><p>Sign in with an account from the backup.</p>
+      ${previous ? `<p>Your previous records were saved to:</p><p class="file-path">${escape(previous)}</p>` : ''}
+      ${btn('Continue', 'close', 'primary')}</div>`);
+  });
 }
 
 document.addEventListener('click', async event => {
@@ -357,12 +472,18 @@ document.addEventListener('click', async event => {
       workspace = undefined;
       auth(false);
     }
-    if (action === 'customer') customerDialog();
+    if (action === 'customer') customerDialog(workspace.customers.find(customer => customer.id === Number(id)));
     if (action === 'booking') bookingDialog(workspace.bookings.find(booking => booking.id === Number(id)));
     if (action === 'invoice') invoiceDialog();
     if (action === 'document') documentDialog(workspace.invoices.find(invoice => invoice.id === Number(id)));
     if (action === 'payment') paymentDialog(workspace.invoices.find(invoice => invoice.id === Number(id)));
-    if (action === 'staff') staffDialog();
+    if (action === 'credit-document') creditDocumentDialog(workspace.credits.find(credit => credit.id === Number(id)));
+    if (action === 'cancel-invoice') cancelInvoiceDialog(workspace.invoices.find(invoice => invoice.id === Number(id)));
+    if (action === 'credit') creditDialog(workspace.invoices.find(invoice => invoice.id === Number(id)));
+    if (action === 'reverse') reverseDialog(workspace.payments.find(payment => payment.id === Number(id)));
+    if (action === 'staff') staffDialog(workspace.staff.find(person => person.id === Number(id)));
+    if (action === 'backup') await createBackup();
+    if (action === 'restore') restoreDialog();
     if (action === 'close') dialog.close();
     if (action === 'print') window.print();
   } catch (failure) { notify(failure.message); }
