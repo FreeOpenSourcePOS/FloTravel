@@ -8,12 +8,16 @@ Choose the installer for your operating system and processor. Intel and AMD comp
 
 | Platform | Intel or AMD (x64) | ARM64 |
 | --- | --- | --- |
-| Ubuntu or Debian | [Download .deb](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-amd64.deb) | [Download .deb](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-arm64.deb) |
-| Other Linux distributions | [Download AppImage](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-x86_64.AppImage) | [Download AppImage](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Linux-arm64.AppImage) |
-| Windows | [Download installer](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Windows-x64.exe) | [Download installer](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-Windows-arm64.exe) |
-| macOS | [Download for Intel Mac](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-mac-x64.dmg) | [Download for Apple silicon](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.1.1/FloTravel-0.1.1-mac-arm64.dmg) |
+| Ubuntu or Debian | [Download .deb](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-Linux-amd64.deb) | [Download .deb](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-Linux-arm64.deb) |
+| Other Linux distributions | [Download AppImage](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-Linux-x86_64.AppImage) | [Download AppImage](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-Linux-arm64.AppImage) |
+| Windows | [Download installer](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-Windows-x64.exe) | [Download installer](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-Windows-arm64.exe) |
+| macOS | [Download for Intel Mac](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-mac-x64.dmg) | [Download for Apple silicon](https://github.com/FreeOpenSourcePOS/FloTravel/releases/download/v0.2.0/FloTravel-0.2.0-mac-arm64.dmg) |
 
-These downloads are for version 0.1.1. Windows installers are unsigned. The Mac builds are ad hoc signed and lack Apple notarization, so Gatekeeper may block them. [Latest release and checksums](https://github.com/FreeOpenSourcePOS/FloTravel/releases/latest)
+These downloads are for version 0.2.0. Windows installers are unsigned. The Mac builds are ad hoc signed and lack Apple notarization, so Gatekeeper may block them. [Latest release and checksums](https://github.com/FreeOpenSourcePOS/FloTravel/releases/latest)
+
+### Updating from 0.1
+
+Quit FloTravel, then install 0.2.0 over your existing copy. Your records upgrade the first time you open it. Don't go back to 0.1 afterwards: it ignores cancelled invoices, credit notes, payment reversals, and deactivated staff accounts.
 
 ## Getting started
 
@@ -25,5 +29,6 @@ These downloads are for version 0.1.1. Windows installers are unsigned. The Mac 
 
 - **Customers and bookings.** Keep contact details, passengers, routes, departure dates, booking references, and supplier costs together.
 - **Team handoffs.** Consultants, operations staff, and accounts staff share booking records. Role permissions control access to supplier costs and billing.
-- **Invoicing and payments.** Agencies without a GSTIN can issue printable commercial invoices for eligible domestic bookings and record deposits and balances. For GST-registered agencies, this release supports service-fee estimates. Statutory GST invoice issuance and filing exports are pending.
+- **Invoicing and payments.** Agencies without a GSTIN can issue printable commercial invoices for eligible domestic bookings and record deposits and balances. Correct mistakes by cancelling an invoice, issuing a credit note, or reversing a payment. For GST-registered agencies, this release supports service-fee estimates. Statutory GST invoice issuance and filing exports are pending.
+- **Backup and restore.** The owner can save a backup of all records and restore it on the same computer or a new one. Backup files aren't encrypted, so keep them somewhere private.
 - **Personal appearance.** Choose a preset or custom accent and a light, dark, or system display mode for each staff account.
