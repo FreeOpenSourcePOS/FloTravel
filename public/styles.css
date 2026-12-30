@@ -128,8 +128,9 @@ h2 { font-size: 17px; letter-spacing: -.025em; }
 table { min-width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
 th { background: var(--bg); color: var(--muted); white-space: nowrap; font-size: 12px; font-weight: 650; }
-td { height: 49px; overflow-wrap: anywhere; }
+td { height: 49px; overflow-wrap: break-word; }
 td:first-child, th:first-child { padding-left: 18px; }
+td:first-child { min-width: 150px; }
 td small { display: block; margin-top: 3px; }
 tr:last-child td { border-bottom: 0; }
 .panel > .table-scroll { border-radius: inherit; }
@@ -184,6 +185,9 @@ dialog::backdrop { background: #11182780; }
 .invoice-head { display: flex; justify-content: space-between; gap: 9px; margin-bottom: 10px; }
 .print-document > p, .print-document table { margin-bottom: 9px; }
 .print-document section { margin-bottom: 14px; }
+/* Paper can't scroll, so long text wraps instead of widening the invoice. */
+.print-document { overflow-wrap: break-word; }
+.print-document td:first-child { overflow-wrap: anywhere; }
 .invoice-totals { margin: 8px 0 14px auto; max-width: 280px; }
 .invoice-totals div:last-child { border-top: 1px solid var(--border); font-weight: 750; }
 #notice { position: fixed; bottom: 18px; right: 18px; display: none; z-index: 1; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 9px; box-shadow: var(--shadow); }
