@@ -10,15 +10,27 @@ import { createApp } from '../src/server.mjs';
 const password = 'preview-password';
 const setup = { agency: 'Example Travel', name: 'Owner', address: 'Delhi', email: 'owner@example.test', password };
 
+// Servers must stop before folders are removed: Windows cannot delete a database that is still open.
+const cleanups = new WeakMap();
+function cleanup(context) {
+  if (!cleanups.has(context)) {
+    const pending = { servers: [], folders: [] };
+    cleanups.set(context, pending);
+    context.after(async () => {
+      await Promise.all(pending.servers.map(server => new Promise(resolve => server.close(resolve))));
+      for (const path of pending.folders) rmSync(path, { recursive: true, force: true });
+    });
+  }
+  return cleanups.get(context);
+}
 function folder(context) {
   const path = mkdtempSync(join(tmpdir(), 'flotravel-test-'));
-  context.after(() => rmSync(path, { recursive: true, force: true }));
+  cleanup(context).folders.push(path);
   return path;
 }
 async function launch(context, dbFile = ':memory:') {
   const server = createApp({ dbFile }).listen(0, '127.0.0.1');
-  const stop = () => new Promise(resolve => server.close(resolve));
-  context.after(stop);
+  cleanup(context).servers.push(server);
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port + '/api/';
   return () => {
