@@ -27,3 +27,7 @@ These downloads are for version 0.1.1. Windows installers are unsigned. The Mac 
 - **Team handoffs.** Consultants, operations staff, and accounts staff share booking records. Role permissions control access to supplier costs and billing.
 - **Invoicing and payments.** Agencies without a GSTIN can issue printable commercial invoices for eligible domestic bookings and record deposits and balances. For GST-registered agencies, this release supports service-fee estimates. Statutory GST invoice issuance and filing exports are pending.
 - **Personal appearance.** Choose a preset or custom accent and a light, dark, or system display mode for each staff account.
+
+## Phone app (in development)
+
+The phone app for solo agents is in `app/`. It has no login or server, and keeps its records in the browser for now. With Node.js installed, run `npm run dev` and open http://localhost:5180.
